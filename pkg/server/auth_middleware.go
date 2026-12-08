@@ -65,19 +65,21 @@ func WithAuthenticator(authenticator authn.Authenticator) AuthMiddlewareOpt {
 }
 
 // NewAuthMiddleware returns a Gin middleware that authenticates requests with
-// the Authenticators the server configuration calls for; see authn.New.
+// the Authenticators the server configuration calls for (see authn.New), unless
+// WithAuthenticator supplies one. The default is built only when it is needed,
+// since building it fetches the identity provider's keys.
 func NewAuthMiddleware(
 	ctx context.Context,
 	cfg config.ServerConfig,
 	client libClient.Client,
 	opts ...AuthMiddlewareOpt,
 ) gin.HandlerFunc {
-	a := &authMiddleware{
-		authenticator: authn.New(ctx, cfg, client),
-		exemptPaths:   maps.Clone(exemptPaths),
-	}
+	a := &authMiddleware{exemptPaths: maps.Clone(exemptPaths)}
 	for _, opt := range opts {
 		opt(a)
+	}
+	if a.authenticator == nil {
+		a.authenticator = authn.New(ctx, cfg, client)
 	}
 	return a.Handler
 }

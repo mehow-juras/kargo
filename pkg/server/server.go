@@ -32,6 +32,7 @@ import (
 	httputil "github.com/akuity/kargo/pkg/http"
 	"github.com/akuity/kargo/pkg/logging"
 	"github.com/akuity/kargo/pkg/reconciler/nats"
+	"github.com/akuity/kargo/pkg/server/auth/authn"
 	"github.com/akuity/kargo/pkg/server/config"
 	"github.com/akuity/kargo/pkg/server/dex"
 	"github.com/akuity/kargo/pkg/server/kubernetes"
@@ -225,12 +226,19 @@ func (s *server) Serve(ctx context.Context, public, internal net.Listener) error
 		mux.Handle(p, h)
 	}
 
+	// The REST API and the MCP endpoint authenticate requests alike, so they
+	// share one Authenticator, and the identity provider's keys are fetched
+	// once.
+	authenticator := authn.New(ctx, s.cfg, s.client.InternalClient())
+
 	// Add Gin REST router
-	ginRouter, err := s.setupRESTRouter(ctx)
+	ginRouter, err := s.setupRESTRouter(ctx, WithAuthenticator(authenticator))
 	if err != nil {
 		return fmt.Errorf("error setting up REST router: %w", err)
 	}
 	mux.Handle("/v1beta1/", ginRouter)
+
+	s.registerMCP(ctx, mux, authenticator)
 
 	var dashboardFS fs.FS
 	if s.cfg.DashboardFS != nil {

@@ -30,7 +30,18 @@ type ServerConfig struct {
 	// SPA — lives under this prefix; the ingress controller
 	// in front of the server MUST preserve the prefix (i.e. must NOT strip
 	// it). Empty value means the server serves at the root.
-	BasePath                string
+	BasePath string
+	// BaseURL is the URL at which clients outside the cluster reach the
+	// server, including BasePath (e.g. `https://kargo.example.com/kargo`),
+	// without a trailing `/`. It is optional, and used only where the server
+	// must tell clients an absolute URL of its own, such as in the OAuth 2.0
+	// protected resource metadata of its MCP endpoint.
+	BaseURL string
+	// MCPServerEnabled indicates whether the server should serve its
+	// read-only Model Context Protocol (MCP) endpoint, through which AI
+	// assistants and agents can query Kargo on behalf of an authenticated
+	// user. When false, the endpoint answers every request with a 501.
+	MCPServerEnabled        bool
 	SecretManagementEnabled bool
 	// TLSConfig configures TLS for the server's public listener, which clients
 	// outside the cluster reach. When nil, that listener serves plain HTTP.
@@ -183,6 +194,12 @@ func ServerConfigFromEnv() ServerConfig {
 		types.MustParseBool(os.GetEnv("REQUEST_LOG_SOURCE_IP_ENABLED", "false"))
 	cfg.DefaultControllerName = os.GetEnv("DEFAULT_CONTROLLER_NAME", "")
 	cfg.BasePath = NormalizeBasePath(os.GetEnv("API_BASE_PATH", ""))
+	cfg.BaseURL = strings.TrimRight(
+		strings.TrimSpace(os.GetEnv("API_SERVER_BASE_URL", "")),
+		"/",
+	)
+	cfg.MCPServerEnabled =
+		types.MustParseBool(os.GetEnv("MCP_SERVER_ENABLED", "false"))
 	cfg.TracingEnabled = telemetry.ConfigFromEnv().Enabled
 	return cfg
 }

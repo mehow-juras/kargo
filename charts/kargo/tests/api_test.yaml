@@ -386,6 +386,26 @@ tests:
       - notExists:
           path: data.SECRET_MANAGEMENT_ENABLED
 
+  - it: leaves the MCP endpoint disabled by default
+    asserts:
+      - notExists:
+          path: data.MCP_SERVER_ENABLED
+      - notExists:
+          path: data.API_SERVER_BASE_URL
+
+  - it: enables the MCP endpoint and tells the API server its URL
+    set:
+      api.mcp.enabled: true
+      api.host: kargo.example.com
+      api.basePath: /kargo
+    asserts:
+      - equal:
+          path: data.MCP_SERVER_ENABLED
+          value: "true"
+      - equal:
+          path: data.API_SERVER_BASE_URL
+          value: https://kargo.example.com/kargo
+
   - it: omits client IP and request log settings by default
     asserts:
       - notExists:

@@ -55,6 +55,10 @@ data:
   {{- if .Values.api.requestLog.sourceIPEnabled }}
   REQUEST_LOG_SOURCE_IP_ENABLED: "true"
   {{- end }}
+  {{- if .Values.api.mcp.enabled }}
+  MCP_SERVER_ENABLED: "true"
+  API_SERVER_BASE_URL: {{ include "kargo.api.baseURL" . }}
+  {{- end }}
   {{- if .Values.api.defaultControllerName }}
   DEFAULT_CONTROLLER_NAME: {{ .Values.api.defaultControllerName | quote }}
   {{- end }}

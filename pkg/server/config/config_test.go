@@ -94,6 +94,41 @@ func TestNormalizeBasePath(t *testing.T) {
 	}
 }
 
+func TestServerConfigFromEnv_MCP(t *testing.T) {
+	testCases := []struct {
+		name   string
+		env    map[string]string
+		assert func(*testing.T, ServerConfig)
+	}{
+		{
+			name: "MCP endpoint disabled by default",
+			assert: func(t *testing.T, cfg ServerConfig) {
+				require.False(t, cfg.MCPServerEnabled)
+				require.Empty(t, cfg.BaseURL)
+			},
+		},
+		{
+			name: "MCP endpoint enabled",
+			env: map[string]string{
+				"MCP_SERVER_ENABLED":  "true",
+				"API_SERVER_BASE_URL": " https://kargo.example.com/kargo/ ",
+			},
+			assert: func(t *testing.T, cfg ServerConfig) {
+				require.True(t, cfg.MCPServerEnabled)
+				require.Equal(t, "https://kargo.example.com/kargo", cfg.BaseURL)
+			},
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			for k, v := range testCase.env {
+				t.Setenv(k, v)
+			}
+			testCase.assert(t, ServerConfigFromEnv())
+		})
+	}
+}
+
 func TestInternalTLSConfigFromEnv(t *testing.T) {
 	testCases := []struct {
 		name   string
